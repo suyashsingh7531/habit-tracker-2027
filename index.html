@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2027 Habit Tracker</title>
+  <!-- Tailwind CSS CDN for rapid utility styling (with full offline CSS fallback below) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       OFFLINE-READY BASE STYLES & DESIGN TOKENS
+       Ensures the app looks crisp and functions 100% even with zero internet.
+       ========================================================================== */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-grid: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --teal-header: #b8dce5;
+      --pulse-blue: #74a9d8;
+      --week-1: #e68a8a;
+      --week-2: #edd071;
+      --week-3: #8ec792;
+      --week-4: #efa373;
+      --week-5: #e68a8a;
+      --done-bg: #bbf7d0;
+      --done-border: #22c55e;
+      --done-text: #15803d;
+      --miss-bg: #fecaca;
+      --miss-border: #f87171;
+      --miss-text: #b91c1c;
+      --future-bg: #ffffff;
+      --today-accent: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 68px; /* Space for fixed bottom sheet-tab bar */
+    }
+
+    /* Custom Scrollbars */
+    .sheet-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .sheet-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .sheet-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .sheet-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Layout Helpers (Offline Fallbacks) */
+    .app-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    @media (min-width: 768px) {
+      .app-container {
+        padding: 16px 20px;
+      }
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (min-width: 1120px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 70%) minmax(0, 30%);
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-grid);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    /* Spreadsheet Table Styles */
+    .habit-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      font-size: 13px;
+    }
+
+    .habit-table th,
+    .habit-table td {
+      border-right: 1px solid var(--border-grid);
+      border-bottom: 1px solid var(--border-grid);
+      padding: 0;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .habit-table tr:first-child th {
+      border-top: 1px solid var(--border-grid);
+    }
+
+    /* Sticky Left Column */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background: #ffffff;
+      border-right: 2px solid var(--border-strong) !important;
+      min-width: 165px;
+      max-width: 220px;
+      width: 185px;
+      text-align: left !important;
+    }
+    @media (min-width: 640px) {
+      .sticky-col {
+        min-width: 210px;
+        width: 220px;
+      }
+    }
+
+    /* Day Cells */
+    .day-col {
+      min-width: 34px;
+      width: 34px;
+      height: 36px;
+    }
+    @media (max-width: 640px) {
+      .day-col {
+        min-width: 38px;
+        width: 38px;
+        height: 40px;
+      }
+    }
+
+    .habit-cell-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform 0.08s ease, filter 0.12s ease;
+      user-select: none;
+      padding: 0;
+      outline: none;
+    }
+    @media (max-width: 640px) {
+      .habit-cell-btn {
+        min-height: 40px;
+      }
+    }
+    .habit-cell-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* 3-State Cell Colors */
+    .cell-done {
+      background-color: var(--done-bg);
+      color: var(--done-text);
+      box-shadow: inset 0 0 0 1px var(--done-border);
+    }
+    .cell-done:hover {
+      filter: brightness(0.96);
+    }
+
+    .cell-missed {
+      background-color: var(--miss-bg);
+      color: var(--miss-text);
+      box-shadow: inset 0 0 0 1px var(--miss-border);
+    }
+    .cell-missed:hover {
+      filter: brightness(0.96);
+    }
+
+    .cell-future {
+      background-color: var(--future-bg);
+      color: #cbd5e1;
+      cursor: default;
+    }
+    .cell-future:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Today Column Highlight */
+    .today-header {
+      background-color: #dbeafe !important;
+      color: #1d4ed8 !important;
+      box-shadow: inset 0 2px 0 0 #2563eb;
+    }
+    .today-cell-ring {
+      box-shadow: inset 0 0 0 2px #2563eb !important;
+    }
+
+    .weekend-header {
+      background-color: #f1f5f9;
+      color: #475569;
+    }
+
+    /* Bottom Fixed Sheet Tab Bar */
+    .bottom-tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      background: #ffffff;
+      border-top: 1px solid #cbd5e1;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .sheet-tab {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sheet-tab:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .sheet-tab.active {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #7dd3fc;
+      box-shadow: 0 1px 2px rgba(3, 105, 161, 0.1);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .btn-primary {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .btn-primary:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+    }
+    .btn-danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-panel {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.18);
+      border: 1px solid #e2e8f0;
+    }
+    .toast-container {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: max-content;
+      max-width: 92vw;
+    }
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.25);
+      animation: toastIn 0.2s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Color Swatches */
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.12s ease;
+    }
+    .color-swatch.selected {
+      border-color: #0f172a;
+      transform: scale(1.12);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="app-container !py-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm tracking-tight shadow-sm">
+            27
+          </div>
+          <div>
+            <h1 id="headerMonthTitle" class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-none">
+              JANUARY 2027
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Tap any past or today cell to toggle <span class="font-semibold text-green-700">✓ Green (Done)</span> / <span class="font-semibold text-red-700">✕ Red (Missed)</span>. Future dates stay White.
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Utility Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Date Indicator & Demo Switcher -->
+          <div class="relative">
+            <button id="dateSwitcherBtn" class="btn !py-1.5 !px-2.5 text-xs sm:text-sm" title="Current active date (Click to test 2027 dates)">
+              <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span id="activeDateLabel">Today</span>
+              <span id="demoBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-800">Test</span>
+            </button>
+
+            <!-- Date Picker Popover -->
+            <div id="datePopover" class="hidden absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-50">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Date Control</span>
+                <button id="closeDatePopover" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-1">✕</button>
+              </div>
+              <p class="text-xs text-slate-600 mb-2.5">
+                Defaults to your device's real date. Pick any 2027 date below to preview or test future months.
+              </p>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Demo / Test Date:</label>
+              <input type="date" id="demoDateInput" min="2027-01-01" max="2027-12-31" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm mb-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div class="flex items-center gap-2">
+                <button id="applyDemoDateBtn" class="btn btn-primary flex-1 !py-1.5 text-xs">Set Test Date</button>
+                <button id="useRealDateBtn" class="btn flex-1 !py-1.5 text-xs">Use Real Date</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Copy Month Setup -->
+          <button id="openCopyModalBtn" class="btn !py-1.5 !px-2.5 text-xs sm:text-sm" title="Copy this month's tasks to other months">
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="hidden sm:inline">Copy Setup</span>
+          </button>
+
+          <!-- Backup / Phone Guide -->
+          <button id="openBackupModalBtn" class="btn !py-1.5 !px-2.5 text-xs sm:text-sm" title="Backup, Restore & Phone Setup">
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="hidden sm:inline">Backup / Phone</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="mainContent" class="app-container">
+    <!-- Dynamically rendered: Either Month View or 2027 Year View -->
+  </main>
+
+  <!-- Fixed Bottom Sheet-Tab Bar -->
+  <nav id="bottomTabBar" class="bottom-tab-bar no-scrollbar" aria-label="2027 Months Navigation">
+    <!-- Dynamically populated tabs -->
+  </nav>
+
+  <!-- Modal Container -->
+  <div id="modalContainer" class="hidden"></div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 2027 HABIT TRACKER — COMPLETE APPLICATION LOGIC
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'habitTracker2027_v1';
+    const YEAR = 2027;
+    const MONTH_NAMES = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const MONTH_SHORT = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const WEEK_COLORS = ['#e68a8a', '#edd071', '#8ec792', '#efa373', '#e68a8a'];
+    const CATEGORY_PALETTE = [
+      { name: 'Coral', hex: '#e68a8a' },
+      { name: 'Mustard', hex: '#edd071' },
+      { name: 'Sage', hex: '#8ec792' },
+      { name: 'Peach', hex: '#efa373' },
+      { name: 'Sky', hex: '#74a9d8' },
+      { name: 'Lavender', hex: '#c4b5fd' },
+      { name: 'Mint', hex: '#6ee7b7' },
+      { name: 'Rose', hex: '#fda4af' }
+    ];
+
+    // Generate unique IDs
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36).slice(-4)}`;
+    }
+
+    // Default categories for a fresh month
+    function createDefaultCategories() {
+      return [
+        {
+          id: uid('cat'),
+          name: 'MIND',
+          color: '#e68a8a',
+          tasks: [
+            { id: uid('task'), name: '20-min Walk' },
+            { id: uid('task'), name: 'Deep Focus / Study' },
+            { id: uid('task'), name: 'Reading' }
+          ]
+        },
+        {
+          id: uid('cat'),
+          name: 'BODY',
+          color: '#edd071',
+          tasks: [
+            { id: uid('task'), name: 'Fitness / Workout' },
+            { id: uid('task'), name: '8h Sleep' },
+            { id: uid('task'), name: 'Healthy Food' }
+          ]
+        },
+        {
+          id: uid('cat'),
+          name: 'CAREER',
+          color: '#8ec792',
+          tasks: [
+            { id: uid('task'), name: 'Depth (Core Skills)' },
+            { id: uid('task'), name: 'Breadth (Projects / DSA)' }
+          ]
+        },
+        {
+          id: uid('cat'),
+          name: 'AI',
+          color: '#efa373',
+          tasks: [
+            { id: uid('task'), name: 'Explore / Build with AI' }
+          ]
+        }
+      ];
+    }
+
+    // Build initial empty state for all 12 months of 2027
+    function createInitialData() {
+      const months = {};
+      for (let m = 0; m < 12; m++) {
+        months[m] = {
+          categories: createDefaultCategories(),
+          // ticks: { [taskId]: { [dayNumber 1..31]: true } }
+          ticks: {}
+        };
+      }
+      return {
+        version: 1,
+        months,
+        demoDate: null // ISO string 'YYYY-MM-DD' or null for real system date
+      };
+    }
+
+    // Load & Save state
+    let appData = loadData();
+    let currentView = getDefaultInitialView(); // 'year' or 0..11
+    let quickTodayCollapsed = false;
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.months) return createInitialData();
+        // Ensure all 12 months exist
+        for (let m = 0; m < 12; m++) {
+          if (!parsed.months[m]) {
+            parsed.months[m] = { categories: createDefaultCategories(), ticks: {} };
+          }
+          if (!parsed.months[m].ticks) parsed.months[m].ticks = {};
+        }
+        return parsed;
+      } catch (err) {
+        console.error('Failed to load saved data:', err);
+        return createInitialData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        showToast('Storage warning: Could not save to localStorage.');
+      }
+    }
+
+    // Date Helpers
+    function getActiveToday() {
+      if (appData.demoDate) {
+        const parts = appData.demoDate.split('-').map(Number);
+        if (parts.length === 3 && !isNaN(parts[0])) {
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+      }
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function getDefaultInitialView() {
+      const today = getActiveToday();
+      if (today.getFullYear() === YEAR) {
+        return today.getMonth();
+      }
+      return 0; // Default to January 2027
+    }
+
+    function getDaysInMonth(monthIndex) {
+      return new Date(YEAR, monthIndex + 1, 0).getDate();
+    }
+
+    function formatDateShort(dateObj) {
+      return `${MONTH_SHORT[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`;
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function compareDates(d1, d2) {
+      const t1 = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate()).getTime();
+      const t2 = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate()).getTime();
+      if (t1 < t2) return -1;
+      if (t1 > t2) return 1;
+      return 0;
+    }
+
+    // Week definitions for a month (1-7, 8-14, 15-21, 22-28, 29-end)
+    function getWeeksForMonth(monthIndex) {
+      const totalDays = getDaysInMonth(monthIndex);
+      const weeks = [
+        { num: 1, start: 1, end: 7, color: WEEK_COLORS[0] },
+        { num: 2, start: 8, end: 14, color: WEEK_COLORS[1] },
+        { num: 3, start: 15, end: 21, color: WEEK_COLORS[2] },
+        { num: 4, start: 22, end: 28, color: WEEK_COLORS[3] }
+      ];
+      if (totalDays > 28) {
+        weeks.push({ num: 5, start: 29, end: totalDays, color: WEEK_COLORS[4] });
+      }
+      return weeks;
+    }
+
+    // Flatten all tasks in a month
+    function getAllTasks(monthIndex) {
+      const mData = appData.months[monthIndex];
+      const list = [];
+      mData.categories.forEach(cat => {
+        cat.tasks.forEach(task => list.push({ ...task, categoryId: cat.id, categoryName: cat.name, categoryColor: cat.color }));
+      });
+      return list;
+    }
+
+    function isTaskTicked(monthIndex, taskId, day) {
+      const ticks = appData.months[monthIndex].ticks;
+      return Boolean(ticks[taskId] && ticks[taskId][day]);
+    }
+
+    function toggleTaskTick(monthIndex, taskId, day) {
+      const cellDate = new Date(YEAR, monthIndex, day);
+      const activeToday = getActiveToday();
+      if (compareDates(cellDate, activeToday) > 0) {
+        showToast(`Future date — unlocks on ${MONTH_SHORT[monthIndex]} ${day}, ${YEAR}`);
+        return;
+      }
+      const ticks = appData.months[monthIndex].ticks;
+      if (!ticks[taskId]) ticks[taskId] = {};
+      if (ticks[taskId][day]) {
+        delete ticks[taskId][day];
+      } else {
+        ticks[taskId][day] = true;
+      }
+      saveData();
+      renderApp();
+    }
+
+    // =========================================================================
+    // SCORING & ANALYTICS ENGINE
+    // =========================================================================
+
+    function getElapsedDaysInMonth(monthIndex, activeToday) {
+      const totalDays = getDaysInMonth(monthIndex);
+      const firstDay = new Date(YEAR, monthIndex, 1);
+      const lastDay = new Date(YEAR, monthIndex, totalDays);
+      if (compareDates(activeToday, firstDay) < 0) return 0; // Month hasn't started
+      if (compareDates(activeToday, lastDay) >= 0) return totalDays; // Month finished
+      return activeToday.getDate(); // In progress
+    }
+
+    function calcDayScore(monthIndex, day) {
+      const tasks = getAllTasks(monthIndex);
+      if (tasks.length === 0) return { done: 0, total: 0, pct: 0 };
+      let done = 0;
+      tasks.forEach(t => {
+        if (isTaskTicked(monthIndex, t.id, day)) done++;
+      });
+      return { done, total: tasks.length, pct: Math.round((done / tasks.length) * 100) };
+    }
+
+    function calcRangeScore(monthIndex, startDay, endDay, activeToday, taskSubset = null) {
+      const tasks = taskSubset || getAllTasks(monthIndex);
+      const elapsedInMonth = getElapsedDaysInMonth(monthIndex, activeToday);
+      const effectiveEnd = Math.min(endDay, elapsedInMonth);
+      if (effectiveEnd < startDay) {
+        return { started: false, done: 0, possible: 0, pct: 0 };
+      }
+      if (tasks.length === 0) {
+        return { started: true, done: 0, possible: 0, pct: 0 };
+      }
+      const daysCount = effectiveEnd - startDay + 1;
+      const possible = daysCount * tasks.length;
+      let done = 0;
+      for (let d = startDay; d <= effectiveEnd; d++) {
+        for (let i = 0; i < tasks.length; i++) {
+          if (isTaskTicked(monthIndex, tasks[i].id, d)) done++;
+        }
+      }
+      return {
+        started: true,
+        done,
+        possible,
+        pct: possible > 0 ? Math.round((done / possible) * 100) : 0
+      };
+    }
+
+    function getPerformanceGrade(pct, started, variant = 'hero') {
+      if (!started) {
+        return {
+          label: 'NOT STARTED',
+          bg: '#f1f5f9',
+          text: '#64748b'
+        };
+      }
+      if (pct < 40) {
+        return {
+          label: variant === 'hero' ? 'YOU NEED TO WORK HARD' : 'YOU NEED TO WORK ON THIS',
+          bg: '#fad4d4',
+          text: '#991b1b'
+        };
+      }
+      if (pct < 70) {
+        return {
+          label: variant === 'hero' ? 'KEEP PUSHING' : 'GETTING THERE',
+          bg: '#fef08a',
+          text: '#854d0e'
+        };
+      }
+      if (pct < 90) {
+        return {
+          label: variant === 'hero' ? 'STRONG MOMENTUM' : 'GOOD PROGRESS',
+          bg: '#dbeafe',
+          text: '#1e40af'
+        };
+      }
+      return {
+        label: variant === 'hero' ? 'ELITE CONSISTENCY' : 'EXCELLENT',
+        bg: '#bbf7d0',
+        text: '#166534'
+      };
+    }
+
+    // Calculate current active streak across 2027 up to activeToday
+    function calcYearlyStats(activeToday) {
+      let totalDone = 0;
+      let totalPossible = 0;
+      let bestMonth = { idx: -1, pct: -1 };
+      const monthSummaries = [];
+
+      for (let m = 0; m < 12; m++) {
+        const days = getDaysInMonth(m);
+        const res = calcRangeScore(m, 1, days, activeToday);
+        const tasksCount = getAllTasks(m).length;
+        monthSummaries.push({
+          monthIndex: m,
+          name: MONTH_NAMES[m],
+          tasksCount,
+          ...res
+        });
+        if (res.started) {
+          totalDone += res.done;
+          totalPossible += res.possible;
+          if (res.possible > 0 && res.pct > bestMonth.pct) {
+            bestMonth = { idx: m, pct: res.pct };
+          }
+        }
+      }
+
+      // Compute streak: consecutive days ending at activeToday (or yesterday) with >= 50% completion
+      let streak = 0;
+      if (activeToday.getFullYear() === YEAR) {
+        let cursor = new Date(YEAR, activeToday.getMonth(), activeToday.getDate());
+        while (cursor.getFullYear() === YEAR) {
+          const m = cursor.getMonth();
+          const d = cursor.getDate();
+          const ds = calcDayScore(m, d);
+          if (ds.total > 0 && ds.done > 0 && ds.pct >= 50) {
+            streak++;
+          } else {
+            // Allow today to be 0 without breaking yesterday's streak
+            if (compareDates(cursor, activeToday) !== 0) break;
+          }
+          cursor.setDate(cursor.getDate() - 1);
+        }
+      }
+
+      return {
+        overallPct: totalPossible > 0 ? Math.round((totalDone / totalPossible) * 100) : 0,
+        totalDone,
+        totalPossible,
+        streak,
+        bestMonth,
+        monthSummaries
+      };
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+
+    function renderApp() {
+      updateHeader();
+      renderBottomTabs();
+      if (currentView === 'year') {
+        renderYearView();
+      } else {
+        renderMonthView(currentView);
+      }
+    }
+
+    function updateHeader() {
+      const titleEl = document.getElementById('headerMonthTitle');
+      if (currentView === 'year') {
+        titleEl.textContent = `2027 YEAR OVERVIEW`;
+      } else {
+        titleEl.textContent = `${MONTH_NAMES[currentView].toUpperCase()} ${YEAR}`;
+      }
+
+      const activeToday = getActiveToday();
+      document.getElementById('activeDateLabel').textContent = formatDateShort(activeToday);
+      const demoBadge = document.getElementById('demoBadge');
+      if (appData.demoDate) {
+        demoBadge.classList.remove('hidden');
+      } else {
+        demoBadge.classList.add('hidden');
+      }
+      document.getElementById('demoDateInput').value = appData.demoDate || `${YEAR}-01-15`;
+    }
+
+    function renderBottomTabs() {
+      const nav = document.getElementById('bottomTabBar');
+      let html = `
+        <button class="sheet-tab ${currentView === 'year' ? 'active' : ''}" data-tab="year">
+          <span>📊</span> <span>2027 Year View</span>
+        </button>
+      `;
+      for (let m = 0; m < 12; m++) {
+        html += `
+          <button class="sheet-tab ${currentView === m ? 'active' : ''}" data-tab="${m}">
+            ${MONTH_NAMES[m]}
+          </button>
+        `;
+      }
+      nav.innerHTML = html;
+
+      nav.querySelectorAll('.sheet-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-tab');
+          currentView = val === 'year' ? 'year' : Number(val);
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      const activeBtn = nav.querySelector('.sheet-tab.active');
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // MONTH VIEW RENDERER
+    // -------------------------------------------------------------------------
+    function renderMonthView(monthIndex) {
+      const main = document.getElementById('mainContent');
+      const activeToday = getActiveToday();
+      const totalDays = getDaysInMonth(monthIndex);
+      const weeks = getWeeksForMonth(monthIndex);
+      const mData = appData.months[monthIndex];
+      const isTodayInThisMonth = activeToday.getFullYear() === YEAR && activeToday.getMonth() === monthIndex;
+      const todayDayNum = isTodayInThisMonth ? activeToday.getDate() : -1;
+
+      // Scores for Right Panel
+      const todayScore = isTodayInThisMonth ? calcDayScore(monthIndex, todayDayNum) : null;
+      const currentWeekObj = isTodayInThisMonth
+        ? weeks.find(w => todayDayNum >= w.start && todayDayNum <= w.end)
+        : null;
+      const currentWeekScore = currentWeekObj
+        ? calcRangeScore(monthIndex, currentWeekObj.start, currentWeekObj.end, activeToday)
+        : null;
+      const monthOverall = calcRangeScore(monthIndex, 1, totalDays, activeToday);
+      const heroGrade = getPerformanceGrade(monthOverall.pct, monthOverall.started, 'hero');
+
+      main.innerHTML = `
+        <div class="main-grid">
+          <!-- LEFT PANEL: Quick Today + Daily Pulse + Spreadsheet Grid -->
+          <div class="flex flex-col gap-4 min-w-0">
+            ${isTodayInThisMonth ? buildQuickTodayStrip(monthIndex, todayDayNum, todayScore) : ''}
+            ${buildDailyPulseCard(monthIndex, totalDays, activeToday)}
+            ${buildHabitGridCard(monthIndex, totalDays, weeks, mData, activeToday, todayDayNum)}
+          </div>
+
+          <!-- RIGHT PANEL: Live Percentage Scores + By Area + Week by Week -->
+          <div class="flex flex-col gap-4 min-w-0">
+            ${buildLiveScoreCards(monthIndex, activeToday, isTodayInThisMonth, todayScore, currentWeekObj, currentWeekScore, monthOverall, heroGrade)}
+            ${buildByAreaCard(monthIndex, totalDays, mData, activeToday)}
+            ${buildWeekByWeekCard(monthIndex, weeks, activeToday, currentWeekObj)}
+          </div>
+        </div>
+      `;
+
+      bindMonthViewEvents(monthIndex);
+    }
+
+    // 1. Mobile Quick Today Check-in Strip
+    function buildQuickTodayStrip(monthIndex, todayDayNum, todayScore) {
+      const tasks = getAllTasks(monthIndex);
+      return `
+        <section class="card border-blue-200 bg-blue-50/40">
+          <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-blue-100 cursor-pointer" id="toggleQuickTodayBtn">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold">✓</span>
+              <div>
+                <h2 class="text-xs sm:text-sm font-bold text-slate-900">
+                  Quick Today Check-in · ${MONTH_SHORT[monthIndex]} ${todayDayNum}, ${YEAR}
+                </h2>
+                <p class="text-[11px] text-slate-600">${todayScore.done} of ${todayScore.total} completed (${todayScore.pct}%)</p>
+              </div>
+            </div>
+            <button class="text-xs font-semibold text-blue-700 px-2 py-1 rounded hover:bg-blue-100">
+              ${quickTodayCollapsed ? 'Show' : 'Hide'}
+            </button>
+          </div>
+          <div class="${quickTodayCollapsed ? 'hidden' : 'p-3 flex flex-wrap gap-2'}">
+            ${tasks.length === 0
+              ? `<span class="text-xs text-slate-500">No tasks added yet. Add a task below!</span>`
+              : tasks.map(t => {
+                  const done = isTaskTicked(monthIndex, t.id, todayDayNum);
+                  return `
+                    <button
+                      class="quick-today-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                        done
+                          ? 'bg-green-100 border-green-500 text-green-900 shadow-xs'
+                          : 'bg-red-50 border-red-300 text-red-900 hover:bg-red-100'
+                      }"
+                      data-task-id="${t.id}"
+                      data-day="${todayDayNum}"
+                    >
+                      <span class="w-4 h-4 rounded flex items-center justify-center text-[11px] font-bold ${
+                        done ? 'bg-green-600 text-white' : 'bg-red-200 text-red-700'
+                      }">${done ? '✓' : '✕'}</span>
+                      <span>${escapeHtml(t.name)}</span>
+                    </button>
+                  `;
+                }).join('')
+            }
+          </div>
+        </section>
+      `;
+    }
+
+    // 2. DAILY PULSE Chart Card
+    function buildDailyPulseCard(monthIndex, totalDays, activeToday) {
+      const elapsed = getElapsedDaysInMonth(monthIndex, activeToday);
+      const points = [];
+      for (let d = 1; d <= totalDays; d++) {
+        const isFuture = d > elapsed;
+        const score = isFuture ? null : calcDayScore(monthIndex, d);
+        points.push({ day: d, isFuture, pct: score ? score.pct : null, done: score ? score.done : 0, total: score ? score.total : 0 });
+      }
+
+      // Build SVG
+      const W = 760;
+      const H = 110;
+      const padL = 28;
+      const padR = 14;
+      const padT = 14;
+      const padB = 22;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+
+      const getX = (day) => padL + ((day - 1) / Math.max(1, totalDays - 1)) * chartW;
+      const getY = (pct) => padT + chartH - (pct / 100) * chartH;
+
+      const elapsedPoints = points.filter(p => !p.isFuture);
+      let polylinePts = '';
+      let areaPts = '';
+      if (elapsedPoints.length > 0) {
+        polylinePts = elapsedPoints.map(p => `${getX(p.day).toFixed(1)},${getY(p.pct).toFixed(1)}`).join(' ');
+        const firstX = getX(elapsedPoints[0].day).toFixed(1);
+        const lastX = getX(elapsedPoints[elapsedPoints.length - 1].day).toFixed(1);
+        const baseY = (padT + chartH).toFixed(1);
+        areaPts = `${firstX},${baseY} ${polylinePts} ${lastX},${baseY}`;
+      }
+
+      const circles = elapsedPoints.map(p => {
+        const cx = getX(p.day).toFixed(1);
+        const cy = getY(p.pct).toFixed(1);
+        return `
+          <circle
+            cx="${cx}" cy="${cy}" r="3.8"
+            fill="${p.pct >= 70 ? '#16a34a' : p.pct >= 40 ? '#d97706' : '#dc2626'}"
+            stroke="#ffffff" stroke-width="1.5"
+            class="cursor-pointer"
+          >
+            <title>${MONTH_SHORT[monthIndex]} ${p.day}: ${p.pct}% (${p.done}/${p.total})</title>
+          </circle>
+        `;
+      }).join('');
+
+      const xLabels = points.filter(p => p.day === 1 || p.day % 5 === 0 || p.day === totalDays).map(p => `
+        <text x="${getX(p.day).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="10" fill="#64748b">${p.day}</text>
+      `).join('');
+
+      return `
+        <section class="card">
+          <div class="flex flex-col sm:flex-row">
+            <div class="sm:w-44 md:w-48 flex-shrink-0 flex items-center justify-center px-4 py-2.5 sm:py-4 font-bold text-slate-900 tracking-wide text-xs sm:text-sm" style="background-color: var(--pulse-blue);">
+              DAILY PULSE
+            </div>
+            <div class="flex-1 p-2 sm:p-3 bg-white overflow-x-auto">
+              <svg viewBox="0 0 ${W} ${H}" class="w-full h-24 sm:h-28 min-w-[420px]" preserveAspectRatio="none">
+                <!-- Horizontal Guide Lines -->
+                <line x1="${padL}" y1="${getY(100)}" x2="${W - padR}" y2="${getY(100)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+                <line x1="${padL}" y1="${getY(50)}" x2="${W - padR}" y2="${getY(50)}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+                <line x1="${padL}" y1="${getY(0)}" x2="${W - padR}" y2="${getY(0)}" stroke="#cbd5e1" />
+
+                <!-- Y Axis Labels -->
+                <text x="4" y="${getY(100) + 3}" font-size="9" fill="#94a3b8">100%</text>
+                <text x="8" y="${getY(50) + 3}" font-size="9" fill="#94a3b8">50%</text>
+                <text x="12" y="${getY(0) + 3}" font-size="9" fill="#94a3b8">0%</text>
+
+                ${elapsedPoints.length > 0 ? `
+                  <polygon points="${areaPts}" fill="rgba(116, 169, 216, 0.18)" />
+                  <polyline points="${polylinePts}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  ${circles}
+                ` : `
+                  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#94a3b8">
+                    No elapsed days yet in ${MONTH_NAMES[monthIndex]} ${YEAR}
+                  </text>
+                `}
+                ${xLabels}
+              </svg>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // 3. DAILY HABITS Spreadsheet Grid Card
+    function buildHabitGridCard(monthIndex, totalDays, weeks, mData, activeToday, todayDayNum) {
+      // Week Banner Cells
+      const weekHeaders = weeks.map(w => `
+        <th colspan="${w.end - w.start + 1}" class="py-1.5 text-[11px] font-bold tracking-wide text-slate-900" style="background-color: ${w.color};">
+          WEEK ${w.num}
+        </th>
+      `).join('');
+
+      // Date Number & Weekday Letter Rows
+      let dateNumCells = '';
+      let weekdayCells = '';
+      for (let d = 1; d <= totalDays; d++) {
+        const dt = new Date(YEAR, monthIndex, d);
+        const dow = dt.getDay();
+        const isWeekend = dow === 0 || dow === 6;
+        const isToday = d === todayDayNum;
+        const cls = isToday ? 'today-header' : (isWeekend ? 'weekend-header' : 'bg-white text-slate-700');
+
+        dateNumCells += `<th class="day-col py-1 text-xs font-bold ${cls}">${d}</th>`;
+        weekdayCells += `<th class="day-col py-0.5 text-[10px] font-semibold ${cls}">${WEEKDAY_LETTERS[dow]}</th>`;
+      }
+
+      // Categories & Tasks Rows
+      let bodyRows = '';
+      mData.categories.forEach(cat => {
+        // Category Header Row
+        bodyRows += `
+          <tr>
+            <td class="sticky-col px-2.5 py-2 font-bold text-xs tracking-wide text-slate-900" style="background-color: ${cat.color};">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate" title="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}</span>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <button class="add-task-btn px-1.5 py-0.5 rounded bg-white/75 hover:bg-white text-[10px] font-bold text-slate-900 shadow-xs" data-cat-id="${cat.id}" title="Add task to ${escapeHtml(cat.name)}">+ Task</button>
+                  <button class="edit-cat-btn p-1 rounded hover:bg-black/10 text-slate-800" data-cat-id="${cat.id}" title="Edit category">✎</button>
+                  <button class="del-cat-btn p-1 rounded hover:bg-black/10 text-slate-800" data-cat-id="${cat.id}" title="Delete category">🗑</button>
+                </div>
+              </div>
+            </td>
+            <td colspan="${totalDays}" style="background-color: ${cat.color}33;"></td>
+          </tr>
+        `;
+
+        if (cat.tasks.length === 0) {
+          bodyRows += `
+            <tr>
+              <td class="sticky-col px-3 py-2 text-xs italic text-slate-400">No tasks yet</td>
+              <td colspan="${totalDays}" class="text-xs text-slate-400 text-left px-3">Click "+ Task" above to add a habit</td>
+            </tr>
+          `;
+        } else {
+          cat.tasks.forEach(task => {
+            let cells = '';
+            for (let d = 1; d <= totalDays; d++) {
+              const cellDate = new Date(YEAR, monthIndex, d);
+              const isFuture = compareDates(cellDate, activeToday) > 0;
+              const isDone = isTaskTicked(monthIndex, task.id, d);
+              const isToday = d === todayDayNum;
+
+              let stateClass = 'cell-future';
+              let symbol = '';
+              if (!isFuture) {
+                if (isDone) {
+                  stateClass = 'cell-done';
+                  symbol = '✓';
+                } else {
+                  stateClass = 'cell-missed';
+                  symbol = '✕';
+                }
+              }
+
+              cells += `
+                <td class="day-col">
+                  <button
+                    class="habit-cell-btn ${stateClass} ${isToday ? 'today-cell-ring' : ''}"
+                    data-task-id="${task.id}"
+                    data-day="${d}"
+                    aria-label="${escapeHtml(task.name)} on ${MONTH_SHORT[monthIndex]} ${d}: ${isFuture ? 'Future' : (isDone ? 'Done' : 'Missed')}"
+                  >${symbol}</button>
+                </td>
+              `;
+            }
+
+            bodyRows += `
+              <tr class="group hover:bg-slate-50/60">
+                <td class="sticky-col px-2.5 py-1.5 text-xs font-medium text-slate-800">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="truncate task-name-label cursor-pointer" data-cat-id="${cat.id}" data-task-id="${task.id}" title="Double-click to rename">${escapeHtml(task.name)}</span>
+                    <div class="flex items-center gap-0.5 flex-shrink-0 opacity-70 group-hover:opacity-100">
+                      <button class="edit-task-btn p-1 rounded hover:bg-slate-200 text-slate-600 text-[11px]" data-cat-id="${cat.id}" data-task-id="${task.id}" title="Rename task">✎</button>
+                      <button class="del-task-btn p-1 rounded hover:bg-red-100 text-red-600 text-[11px]" data-cat-id="${cat.id}" data-task-id="${task.id}" title="Delete task">✕</button>
+                    </div>
+                  </div>
+                </td>
+                ${cells}
+              </tr>
+            `;
+          });
+        }
+      });
+
+      return `
+        <section class="card">
+          <div class="sheet-scroll overflow-x-auto">
+            <table class="habit-table">
+              <thead>
+                <tr>
+                  <th class="sticky-col px-3 py-2 text-xs font-extrabold tracking-wide text-slate-900" style="background-color: var(--teal-header);">
+                    DAILY HABITS
+                  </th>
+                  ${weekHeaders}
+                </tr>
+                <tr>
+                  <th rowspan="2" class="sticky-col px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50">
+                    ${MONTH_SHORT[monthIndex]} ${YEAR}
+                  </th>
+                  ${dateNumCells}
+                </tr>
+                <tr>
+                  ${weekdayCells}
+                </tr>
+              </thead>
+              <tbody>
+                ${bodyRows}
+              </tbody>
+            </table>
+          </div>
+          <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <button id="addCategoryBtn" class="btn btn-primary !py-1.5 text-xs">
+              + Add Category
+            </button>
+            <div class="flex items-center gap-3 text-[11px] text-slate-600">
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded inline-block border border-green-500 bg-green-200"></span> Done</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded inline-block border border-red-400 bg-red-200"></span> Not Marked</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded inline-block border border-slate-300 bg-white"></span> Future</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // 4. Right Panel: Live Percentage Score Cards (Day, Week, Month)
+    function buildLiveScoreCards(monthIndex, activeToday, isTodayInThisMonth, todayScore, currentWeekObj, currentWeekScore, monthOverall, heroGrade) {
+      return `
+        <section class="flex flex-col gap-3">
+          <!-- Today & Current Week Compact Row -->
+          <div class="grid grid-cols-2 gap-3">
+            <!-- TODAY'S SCORE -->
+            <div class="card p-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Today's Score</div>
+              ${isTodayInThisMonth ? `
+                <div class="mt-1 flex items-baseline justify-between">
+                  <span class="text-2xl font-extrabold text-slate-900">${todayScore.pct}%</span>
+                  <span class="text-xs font-semibold text-slate-500">${todayScore.done}/${todayScore.total}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${todayScore.pct >= 70 ? 'bg-green-500' : todayScore.pct >= 40 ? 'bg-amber-400' : 'bg-red-400'}" style="width: ${todayScore.pct}%"></div>
+                </div>
+              ` : `
+                <div class="mt-1 text-lg font-bold text-slate-400">—</div>
+                <div class="text-[11px] text-slate-400 mt-1">Not active month</div>
+              `}
+            </div>
+
+            <!-- CURRENT WEEK SCORE -->
+            <div class="card p-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                ${currentWeekObj ? `Week ${currentWeekObj.num} Score` : 'Current Week'}
+              </div>
+              ${currentWeekScore && currentWeekScore.started ? `
+                <div class="mt-1 flex items-baseline justify-between">
+                  <span class="text-2xl font-extrabold text-slate-900">${currentWeekScore.pct}%</span>
+                  <span class="text-xs font-semibold text-slate-500">${currentWeekScore.done}/${currentWeekScore.possible}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${currentWeekScore.pct >= 70 ? 'bg-green-500' : currentWeekScore.pct >= 40 ? 'bg-amber-400' : 'bg-red-400'}" style="width: ${currentWeekScore.pct}%"></div>
+                </div>
+              ` : `
+                <div class="mt-1 text-lg font-bold text-slate-400">—</div>
+                <div class="text-[11px] text-slate-400 mt-1">Not active week</div>
+              `}
+            </div>
+          </div>
+
+          <!-- MONTH OVERALL SCORE HERO CARD -->
+          <div class="card">
+            <div class="px-3 py-2 text-center text-xs font-extrabold tracking-wider text-slate-900" style="background-color: var(--teal-header);">
+              ${MONTH_NAMES[monthIndex].toUpperCase()} · OVERALL SCORE
+            </div>
+            <div class="grid grid-cols-12 items-stretch">
+              <div class="col-span-5 py-6 px-3 flex flex-col items-center justify-center bg-white border-r border-slate-200">
+                <span class="text-4xl font-black tracking-tight text-slate-900">${monthOverall.pct}%</span>
+                <span class="text-[11px] text-slate-500 mt-1 font-medium">
+                  ${monthOverall.started ? `${monthOverall.done} / ${monthOverall.possible} ticks` : 'Upcoming'}
+                </span>
+              </div>
+              <div class="col-span-7 py-6 px-4 flex items-center justify-center text-center font-extrabold text-sm sm:text-base leading-snug" style="background-color: ${heroGrade.bg}; color: ${heroGrade.text};">
+                ${heroGrade.label}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // 5. Right Panel: MONTH · BY AREA Table
+    function buildByAreaCard(monthIndex, totalDays, mData, activeToday) {
+      const rows = mData.categories.map(cat => {
+        const res = calcRangeScore(monthIndex, 1, totalDays, activeToday, cat.tasks);
+        const grade = getPerformanceGrade(res.pct, res.started, 'area');
+        return `
+          <tr class="border-t border-slate-200">
+            <td class="px-2.5 py-2 font-bold text-xs text-slate-900" style="background-color: ${cat.color};">
+              ${escapeHtml(cat.name)}
+            </td>
+            <td class="px-2.5 py-2 text-center font-extrabold text-xs text-slate-900 bg-white">
+              ${res.pct}%
+            </td>
+            <td class="px-2.5 py-2 text-center font-bold text-[11px]" style="background-color: ${grade.bg}; color: ${grade.text};">
+              ${grade.label}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <section class="card">
+          <div class="px-3 py-2 text-center text-xs font-extrabold tracking-wider text-slate-900" style="background-color: var(--teal-header);">
+            ${MONTH_NAMES[monthIndex].toUpperCase()} · BY AREA
+          </div>
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-t border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                <th class="px-2.5 py-1.5 text-left">Area</th>
+                <th class="px-2.5 py-1.5 text-center">Score</th>
+                <th class="px-2.5 py-1.5 text-center">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || `<tr><td colspan="3" class="p-3 text-center text-xs text-slate-400">No categories</td></tr>`}
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    // 6. Right Panel: WEEK BY WEEK Table
+    function buildWeekByWeekCard(monthIndex, weeks, activeToday, currentWeekObj) {
+      const rows = weeks.map(w => {
+        const res = calcRangeScore(monthIndex, w.start, w.end, activeToday);
+        const grade = getPerformanceGrade(res.pct, res.started, 'area');
+        const isCurrent = currentWeekObj && currentWeekObj.num === w.num;
+        return `
+          <tr class="border-t border-slate-200 ${isCurrent ? 'bg-blue-50/40' : 'bg-white'}">
+            <td class="px-3 py-2.5 text-left">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-xs text-slate-900">WEEK ${w.num}</span>
+                ${isCurrent ? `<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-blue-600 text-white">Current</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500">${MONTH_SHORT[monthIndex]} ${w.start}–${w.end}</div>
+            </td>
+            <td class="px-2.5 py-2.5 text-center font-extrabold text-sm ${res.started ? 'text-slate-900' : 'text-slate-400'}">
+              ${res.pct}%
+            </td>
+            <td class="px-2.5 py-2.5 text-center font-bold text-[11px]" style="background-color: ${grade.bg}; color: ${grade.text};">
+              ${grade.label}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <section class="card">
+          <div class="px-3 py-2 text-center text-xs font-extrabold tracking-wider text-slate-900" style="background-color: var(--teal-header);">
+            WEEK BY WEEK
+          </div>
+          <table class="w-full border-collapse">
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    // Bind events for Month View
+    function bindMonthViewEvents(monthIndex) {
+      // Habit cell clicks
+      document.querySelectorAll('.habit-cell-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          toggleTaskTick(monthIndex, btn.dataset.taskId, Number(btn.dataset.day));
+        });
+      });
+
+      // Quick Today pill clicks
+      document.querySelectorAll('.quick-today-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          toggleTaskTick(monthIndex, btn.dataset.taskId, Number(btn.dataset.day));
+        });
+      });
+
+      const toggleQuickBtn = document.getElementById('toggleQuickTodayBtn');
+      if (toggleQuickBtn) {
+        toggleQuickBtn.addEventListener('click', () => {
+          quickTodayCollapsed = !quickTodayCollapsed;
+          renderApp();
+        });
+      }
+
+      // Add Category
+      const addCatBtn = document.getElementById('addCategoryBtn');
+      if (addCatBtn) {
+        addCatBtn.addEventListener('click', () => openCategoryModal(monthIndex, null));
+      }
+
+      // Edit / Delete Category
+      document.querySelectorAll('.edit-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => openCategoryModal(monthIndex, btn.dataset.catId));
+      });
+      document.querySelectorAll('.del-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteConfirmModal('category', monthIndex, btn.dataset.catId));
+      });
+
+      // Add / Edit / Delete Task
+      document.querySelectorAll('.add-task-btn').forEach(btn => {
+        btn.addEventListener('click', () => openTaskModal(monthIndex, btn.dataset.catId, null));
+      });
+      document.querySelectorAll('.edit-task-btn').forEach(btn => {
+        btn.addEventListener('click', () => openTaskModal(monthIndex, btn.dataset.catId, btn.dataset.taskId));
+      });
+      document.querySelectorAll('.task-name-label').forEach(el => {
+        el.addEventListener('dblclick', () => openTaskModal(monthIndex, el.dataset.catId, el.dataset.taskId));
+      });
+      document.querySelectorAll('.del-task-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteConfirmModal('task', monthIndex, btn.dataset.catId, btn.dataset.taskId));
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2027 YEAR VIEW RENDERER
+    // -------------------------------------------------------------------------
+    function renderYearView() {
+      const main = document.getElementById('mainContent');
+      const activeToday = getActiveToday();
+      const stats = calcYearlyStats(activeToday);
+
+      const monthCards = stats.monthSummaries.map(ms => {
+        const grade = getPerformanceGrade(ms.pct, ms.started, 'hero');
+        return `
+          <div class="card p-4 cursor-pointer hover:border-blue-400 hover:shadow-md transition-all year-month-card" data-month="${ms.monthIndex}">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-extrabold text-sm text-slate-900">${ms.name} 2027</h3>
+              <span class="text-lg font-black ${ms.started ? 'text-slate-900' : 'text-slate-400'}">${ms.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+              <div class="h-full rounded-full transition-all" style="width: ${ms.pct}%; background-color: ${ms.pct >= 70 ? '#22c55e' : ms.pct >= 40 ? '#eab308' : '#ef4444'};"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-500 font-medium">${ms.tasksCount} tasks configured</span>
+              <span class="px-2 py-0.5 rounded font-bold" style="background-color: ${grade.bg}; color: ${grade.text};">
+                ${ms.started ? `${ms.done}/${ms.possible}` : 'NOT STARTED'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      main.innerHTML = `
+        <div class="flex flex-col gap-5">
+          <!-- Yearly KPI Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="card p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">2027 Overall Score</div>
+              <div class="text-3xl font-black text-slate-900 mt-1">${stats.overallPct}%</div>
+              <div class="text-xs text-slate-500 mt-1">Across all elapsed days</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Completed Ticks</div>
+              <div class="text-3xl font-black text-green-600 mt-1">${stats.totalDone}</div>
+              <div class="text-xs text-slate-500 mt-1">Out of ${stats.totalPossible} possible</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Streak</div>
+              <div class="text-3xl font-black text-blue-600 mt-1">${stats.streak} <span class="text-base font-bold">days</span></div>
+              <div class="text-xs text-slate-500 mt-1">Days with ≥ 50% habits done</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Best Month</div>
+              <div class="text-2xl font-black text-slate-900 mt-1">
+                ${stats.bestMonth.idx >= 0 ? MONTH_NAMES[stats.bestMonth.idx] : '—'}
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                ${stats.bestMonth.idx >= 0 ? `${stats.bestMonth.pct}% completion` : 'Starts Jan 1, 2027'}
+              </div>
+            </div>
+          </div>
+
+          <!-- 12-Month Grid -->
+          <div>
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-600 mb-3">All Months · Tap any month to open</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              ${monthCards}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.year-month-card').forEach(card => {
+        card.addEventListener('click', () => {
+          currentView = Number(card.dataset.month);
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // =========================================================================
+    // MODALS (Category, Task, Delete Confirm, Copy Setup, Backup / Phone)
+    // =========================================================================
+
+    function showModal(html) {
+      const container = document.getElementById('modalContainer');
+      container.innerHTML = `<div class="modal-backdrop" id="modalBackdrop">${html}</div>`;
+      container.classList.remove('hidden');
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+    }
+
+    function closeModal() {
+      const container = document.getElementById('modalContainer');
+      container.classList.add('hidden');
+      container.innerHTML = '';
+    }
+
+    function openCategoryModal(monthIndex, catId) {
+      const mData = appData.months[monthIndex];
+      const existing = catId ? mData.categories.find(c => c.id === catId) : null;
+      let selectedColor = existing ? existing.color : CATEGORY_PALETTE[0].hex;
+
+      showModal(`
+        <div class="modal-panel p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">${existing ? 'Edit Category' : 'Add New Category'}</h3>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Category Name</label>
+          <input type="text" id="catNameInput" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="e.g., MIND, HEALTH, FINANCE" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-xs font-bold text-slate-700 mb-2">Accent Color</label>
+          <div class="flex flex-wrap gap-2 mb-5" id="catColorPicker">
+            ${CATEGORY_PALETTE.map(c => `
+              <button type="button" class="color-swatch ${c.hex === selectedColor ? 'selected' : ''}" style="background-color: ${c.hex};" data-color="${c.hex}" title="${c.name}"></button>
+            `).join('')}
+          </div>
+          <div class="flex justify-end gap-2">
+            <button id="cancelModalBtn" class="btn">Cancel</button>
+            <button id="saveCatBtn" class="btn btn-primary">${existing ? 'Save Changes' : 'Add Category'}</button>
+          </div>
+        </div>
+      `);
+
+      const input = document.getElementById('catNameInput');
+      input.focus();
+
+      document.querySelectorAll('#catColorPicker .color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedColor = btn.dataset.color;
+          document.querySelectorAll('#catColorPicker .color-swatch').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        });
+      });
+
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('saveCatBtn').addEventListener('click', () => {
+        const name = input.value.trim();
+        if (!name) {
+          showToast('Please enter a category name.');
+          return;
+        }
+        if (existing) {
+          existing.name = name.toUpperCase();
+          existing.color = selectedColor;
+        } else {
+          mData.categories.push({ id: uid('cat'), name: name.toUpperCase(), color: selectedColor, tasks: [] });
+        }
+        saveData();
+        closeModal();
+        renderApp();
+        showToast(existing ? 'Category updated.' : 'Category added.');
+      });
+    }
+
+    function openTaskModal(monthIndex, catId, taskId) {
+      const mData = appData.months[monthIndex];
+      const cat = mData.categories.find(c => c.id === catId);
+      if (!cat) return;
+      const existing = taskId ? cat.tasks.find(t => t.id === taskId) : null;
+
+      showModal(`
+        <div class="modal-panel p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">${existing ? 'Rename Habit Task' : 'Add Habit Task'}</h3>
+          <p class="text-xs text-slate-500 mb-3">Category: <strong>${escapeHtml(cat.name)}</strong> (${MONTH_NAMES[monthIndex]} ${YEAR})</p>
+          <input type="text" id="taskNameInput" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="e.g., Read 20 pages, 10k Steps" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex justify-end gap-2">
+            <button id="cancelModalBtn" class="btn">Cancel</button>
+            <button id="saveTaskBtn" class="btn btn-primary">${existing ? 'Save Name' : 'Add Task'}</button>
+          </div>
+        </div>
+      `);
+
+      const input = document.getElementById('taskNameInput');
+      input.focus();
+
+      const submit = () => {
+        const name = input.value.trim();
+        if (!name) {
+          showToast('Please enter a task name.');
+          return;
+        }
+        if (existing) {
+          existing.name = name;
+        } else {
+          cat.tasks.push({ id: uid('task'), name });
+        }
+        saveData();
+        closeModal();
+        renderApp();
+        showToast(existing ? 'Task renamed.' : 'Task added.');
+      };
+
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('saveTaskBtn').addEventListener('click', submit);
+    }
+
+    function openDeleteConfirmModal(type, monthIndex, catId, taskId = null) {
+      const mData = appData.months[monthIndex];
+      const cat = mData.categories.find(c => c.id === catId);
+      if (!cat) return;
+      const task = taskId ? cat.tasks.find(t => t.id === taskId) : null;
+
+      showModal(`
+        <div class="modal-panel p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-2">Delete ${type === 'category' ? 'Category' : 'Task'}?</h3>
+          <p class="text-sm text-slate-600 mb-4">
+            Are you sure you want to remove <strong>${escapeHtml(type === 'category' ? cat.name : task.name)}</strong> from ${MONTH_NAMES[monthIndex]} ${YEAR}?
+          </p>
+          <div class="flex justify-end gap-2">
+            <button id="cancelModalBtn" class="btn">Cancel</button>
+            <button id="confirmDelBtn" class="btn btn-danger">Delete</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('confirmDelBtn').addEventListener('click', () => {
+        if (type === 'category') {
+          mData.categories = mData.categories.filter(c => c.id !== catId);
+        } else {
+          cat.tasks = cat.tasks.filter(t => t.id !== taskId);
+          delete mData.ticks[taskId];
+        }
+        saveData();
+        closeModal();
+        renderApp();
+        showToast(`${type === 'category' ? 'Category' : 'Task'} deleted.`);
+      });
+    }
+
+    function openCopySetupModal() {
+      const srcMonth = currentView === 'year' ? 0 : currentView;
+      showModal(`
+        <div class="modal-panel p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">Copy ${MONTH_NAMES[srcMonth]} Setup</h3>
+          <p class="text-xs text-slate-600 mb-4">
+            Copy all categories and tasks from <strong>${MONTH_NAMES[srcMonth]} ${YEAR}</strong> to other months. Existing ticks for matching task names are preserved.
+          </p>
+          <div class="flex flex-col gap-2.5 mb-4">
+            ${srcMonth < 11 ? `
+              <button id="copyNextMonthBtn" class="btn justify-start !py-2.5">
+                <span>➡️</span> Copy to <strong>${MONTH_NAMES[srcMonth + 1]} ${YEAR}</strong> only
+              </button>
+            ` : ''}
+            ${srcMonth < 11 ? `
+              <button id="copyRemainingBtn" class="btn justify-start !py-2.5">
+                <span>📅</span> Copy to <strong>all remaining months</strong> (${MONTH_SHORT[srcMonth + 1]}–Dec)
+              </button>
+            ` : ''}
+            <button id="copyAllMonthsBtn" class="btn justify-start !py-2.5">
+              <span>🗓️</span> Copy to <strong>all 12 months</strong> of 2027
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button id="cancelModalBtn" class="btn">Close</button>
+          </div>
+        </div>
+      `);
+
+      const copyToTargets = (targets) => {
+        const srcCats = appData.months[srcMonth].categories;
+        targets.forEach(targetM => {
+          if (targetM === srcMonth) return;
+          const targetData = appData.months[targetM];
+          // Map old task names to their existing ticks
+          const oldTicksByName = {};
+          targetData.categories.forEach(c => {
+            c.tasks.forEach(t => {
+              if (targetData.ticks[t.id]) {
+                oldTicksByName[t.name.toLowerCase()] = targetData.ticks[t.id];
+              }
+            });
+          });
+          const newTicks = {};
+          targetData.categories = srcCats.map(c => ({
+            id: uid('cat'),
+            name: c.name,
+            color: c.color,
+            tasks: c.tasks.map(t => {
+              const newId = uid('task');
+              if (oldTicksByName[t.name.toLowerCase()]) {
+                newTicks[newId] = oldTicksByName[t.name.toLowerCase()];
+              }
+              return { id: newId, name: t.name };
+            })
+          }));
+          targetData.ticks = newTicks;
+        });
+        saveData();
+        closeModal();
+        renderApp();
+        showToast(`Copied ${MONTH_NAMES[srcMonth]} tasks successfully!`);
+      };
+
+      const nextBtn = document.getElementById('copyNextMonthBtn');
+      if (nextBtn) nextBtn.addEventListener('click', () => copyToTargets([srcMonth + 1]));
+      const remBtn = document.getElementById('copyRemainingBtn');
+      if (remBtn) remBtn.addEventListener('click', () => {
+        const arr = [];
+        for (let m = srcMonth + 1; m < 12; m++) arr.push(m);
+        copyToTargets(arr);
+      });
+      document.getElementById('copyAllMonthsBtn').addEventListener('click', () => {
+        copyToTargets([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+      });
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    }
+
+    function openBackupModal() {
+      showModal(`
+        <div class="modal-panel p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">Backup & Phone Setup</h3>
+          <p class="text-xs text-slate-600 mb-4">
+            Your 2027 progress is saved automatically on this device. Export a JSON backup anytime to keep it safe.
+          </p>
+
+          <div class="flex flex-col gap-2.5 mb-4">
+            <button id="exportJsonBtn" class="btn btn-primary !py-2.5">
+              ⬇️ Download Backup (.json)
+            </button>
+            <label class="btn !py-2.5 cursor-pointer">
+              ⬆️ Restore Backup (.json)
+              <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 mb-4">
+            <div class="font-bold text-slate-900 mb-1">📱 How to use daily on your Phone (Offline):</div>
+            <ul class="list-disc pl-4 space-y-1">
+              <li>Save this <code>habit_tracker_2027.html</code> file to your phone's storage.</li>
+              <li>Open it in <strong>Chrome (Android)</strong> or <strong>Safari (iOS)</strong>.</li>
+              <li>Tap the browser menu and select <strong>"Add to Home Screen"</strong> for 1-tap daily access!</li>
+            </ul>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+            <button id="resetAllDataBtn" class="btn btn-danger !py-1.5 text-xs">Reset All 2027 Data</button>
+            <button id="cancelModalBtn" class="btn !py-1.5 text-xs">Close</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `habit-tracker-2027-backup-${toISODate(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup downloaded!');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !parsed.months) throw new Error('Invalid format');
+            appData = parsed;
+            saveData();
+            closeModal();
+            renderApp();
+            showToast('Backup restored successfully!');
+          } catch (err) {
+            showToast('Invalid backup file.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('resetAllDataBtn').addEventListener('click', () => {
+        appData = createInitialData();
+        saveData();
+        closeModal();
+        renderApp();
+        showToast('All 2027 data reset to defaults.');
+      });
+
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    }
+
+    // =========================================================================
+    // UTILITIES & GLOBAL EVENT LISTENERS
+    // =========================================================================
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 2600);
+    }
+
+    // Header Controls Wiring
+    document.getElementById('dateSwitcherBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('datePopover').classList.toggle('hidden');
+    });
+    document.getElementById('closeDatePopover').addEventListener('click', () => {
+      document.getElementById('datePopover').classList.add('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('datePopover');
+      const btn = document.getElementById('dateSwitcherBtn');
+      if (!pop.contains(e.target) && !btn.contains(e.target)) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('applyDemoDateBtn').addEventListener('click', () => {
+      const val = document.getElementById('demoDateInput').value;
+      if (!val) return;
+      appData.demoDate = val;
+      saveData();
+      const parts = val.split('-').map(Number);
+      if (parts[0] === YEAR) currentView = parts[1] - 1;
+      document.getElementById('datePopover').classList.add('hidden');
+      renderApp();
+      showToast(`Test date set to ${val}`);
+    });
+
+    document.getElementById('useRealDateBtn').addEventListener('click', () => {
+      appData.demoDate = null;
+      saveData();
+      document.getElementById('datePopover').classList.add('hidden');
+      renderApp();
+      showToast('Switched back to real device date.');
+    });
+
+    document.getElementById('openCopyModalBtn').addEventListener('click', openCopySetupModal);
+    document.getElementById('openBackupModalBtn').addEventListener('click', openBackupModal);
+
+    // Initial Render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
